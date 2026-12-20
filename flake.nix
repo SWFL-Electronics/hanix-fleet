@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.11";
     hanix.url = "github:SWFL-Electronics/hanix/e09d8f6";
-    registry.url = "github:SWFL-Electronics/hanix-registry/d007606";
+    registry.url = "github:SWFL-Electronics/hanix-registry/9c951bc";
     registry.inputs.nixpkgs.follows = "nixpkgs";
     registry.inputs.hanix.follows = "hanix";
     sops-nix.url = "github:Mic92/sops-nix/932e54d6ce2b7ed635f4d634562b69904553e78f";
@@ -36,6 +36,9 @@
           sops-nix.nixosModules.sops
           (./nodes + "/${name}/configuration.nix")
           ({ config, ... }: {
+            system.configurationRevision = revision;
+            environment.etc."hanix/fleet-revision".text = revision;
+            environment.etc."hanix/desired-manifest.json".text = builtins.toJSON manifest;
             assertions = [
               {
                 assertion = config.services.hanix.fleet.role != null;
@@ -73,6 +76,60 @@
         inherit name;
         value = nodeConfiguration name;
       }) nodeNames);
+      revision = self.rev or "dirty";
+      appNames = builtins.attrNames registry.hanixApps;
+      nodeConfig = name: configurations.${name}.config;
+      appSettings = node: app: (nodeConfig node).services.hanix.hanixapp.${app};
+      enabledApps = builtins.filter
+        (app: builtins.any (name: (appSettings name app).enabled) nodeNames)
+        appNames;
+      appManifest = app:
+        let
+          descriptor = registry.hanixApps.${app};
+          enabledNode = builtins.head
+            (builtins.filter (name: (appSettings name app).enabled) nodeNames);
+          settings = appSettings enabledNode app;
+          placement = settings.placement;
+          eligibleNodes = builtins.filter
+            (name:
+              let node = nodeConfig name;
+              in node.services.hanix.fleet.role == "slave"
+                && (appSettings name app).enabled
+                && (placement.nodes == [ ] || builtins.elem name placement.nodes)
+                && (placement.groups == [ ] || builtins.any
+                  (group: builtins.elem group node.services.hanix.fleet.groups)
+                  placement.groups))
+            nodeNames;
+        in (registry.applicationManifest descriptor settings) // {
+          inherit eligibleNodes;
+        };
+      manifest = {
+        schemaVersion = 1;
+        inherit revision;
+        applications = map appManifest enabledApps;
+        nodes = map (name: {
+          hostname = name;
+          role = (nodeConfig name).services.hanix.fleet.role;
+          groups = (nodeConfig name).services.hanix.fleet.groups;
+          applications = map (app: (appManifest app).instanceId) (builtins.filter
+            (app: (appSettings name app).enabled)
+            enabledApps);
+        }) nodeNames;
+      };
+      portalManifest = builtins.head
+        (builtins.filter (app: app.instanceId == "hanix-portal") manifest.applications);
+      masterManifest = builtins.head
+        (builtins.filter (node: node.hostname == "sample-master") manifest.nodes);
+      consistentApps = builtins.all (app:
+        let
+          descriptor = registry.hanixApps.${app};
+          expected = (appManifest app).specDigest;
+        in builtins.all (name:
+          let settings = appSettings name app;
+          in !settings.enabled
+            || (registry.applicationManifest descriptor settings).specDigest == expected
+        ) nodeNames
+      ) enabledApps;
       pinnedSlave = nixpkgs.lib.nixosSystem {
         inherit system;
         modules = [
@@ -95,8 +152,10 @@
     assert invalidGroups == [ ];
     assert builtins.all validName nodeNames;
     assert builtins.all validName groupNames;
+    assert consistentApps;
     {
       nixosConfigurations = configurations;
+      hanixManifest = manifest;
       templates.default = {
         description = "Canonical HaNix fleet with explicit group-based nodes";
         path = ./.;
@@ -118,6 +177,14 @@
           test "${if builtins.elem "workload" configurations.sample-slave.config.services.hanix.fleet.groups then "yes" else "no"}" = yes
           test "${if configurations.sample-slave.config.services.hanix.hanixapp.hanix-portal.enabled then "yes" else "no"}" = yes
           test "${builtins.head pinnedSlave.config.services.hanix.hanixapp.hanix-portal.placement.nodes}" = sample-slave
+          touch $out
+        '';
+        manifest = nixpkgs.legacyPackages.${system}.runCommand "hanix-fleet-desired-manifest" { } ''
+          test "${manifest.revision}" = ${revision}
+          test "${builtins.head portalManifest.eligibleNodes}" = sample-slave
+          test "${toString (builtins.stringLength portalManifest.specDigest)}" = 64
+          test "${if builtins.elem "hanix-portal" masterManifest.applications then "yes" else "no"}" = no
+          test -e ${configurations.sample-slave.config.environment.etc."hanix/apps/hanix-portal.json".source}
           touch $out
         '';
       };
