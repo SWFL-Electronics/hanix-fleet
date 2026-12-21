@@ -5,17 +5,17 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797830868,
-        "narHash": "sha256-DGB+oUPaBl2OXS0fBKNoH25eFrGXp4Nt8YGIS5CFZdY=",
+        "lastModified": 1797831702,
+        "narHash": "sha256-0xmH36Y/5rBA+Poy5kU8Y6U8pBrCYd1Eu3AYb5KHFuU=",
         "owner": "SWFL-Electronics",
         "repo": "hanix",
-        "rev": "82db5db234f7b916c487b678015402734cbf3c11",
+        "rev": "d1981efac3f23185267aafd459442437de93915a",
         "type": "github"
       },
       "original": {
         "owner": "SWFL-Electronics",
         "repo": "hanix",
-        "rev": "82db5db234f7b916c487b678015402734cbf3c11",
+        "rev": "d1981efac3f23185267aafd459442437de93915a",
         "type": "github"
       }
     },
@@ -84,16 +84,16 @@
         "portal": "portal"
       },
       "locked": {
-        "lastModified": 1797830961,
-        "narHash": "sha256-TJ50FEZwWS1R0WAtGg9yIcMbSThkOeantAllbh2x9yw=",
+        "lastModified": 1797831752,
+        "narHash": "sha256-Fd1/p8f3bqBYhAVR0HOhDc87TYP4uPmyxZUclgu+PC8=",
         "owner": "SWFL-Electronics",
         "repo": "hanix-registry",
-        "rev": "2e37511e9962af5639a1dbdb2f50622e1bef2c2f",
+        "rev": "7b3cb5b18ce9b094c69ed33268bd28ba82634d65",
         "type": "github"
       },
       "original": {
         "owner": "SWFL-Electronics",
-        "ref": "2e37511",
+        "ref": "7b3cb5b",
         "repo": "hanix-registry",
         "type": "github"
       }
