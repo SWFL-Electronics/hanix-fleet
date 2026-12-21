@@ -76,7 +76,7 @@
         inherit name;
         value = nodeConfiguration name;
       }) nodeNames);
-      revision = self.rev or "dirty";
+      revision = self.sourceInfo.rev or self.rev or "dirty";
       appNames = builtins.attrNames registry.hanixApps;
       nodeConfig = name: configurations.${name}.config;
       appSettings = node: app: (nodeConfig node).services.hanix.hanixapp.${app};

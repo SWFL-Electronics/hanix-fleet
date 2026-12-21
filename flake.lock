@@ -93,8 +93,8 @@
       },
       "original": {
         "owner": "SWFL-Electronics",
-        "ref": "98ea3c2",
         "repo": "hanix-registry",
+        "rev": "98ea3c27dc240154c7a50b41915ab162cf49a16b",
         "type": "github"
       }
     },
