@@ -3,8 +3,8 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.11";
-    hanix.url = "github:SWFL-Electronics/hanix/db25723";
-    registry.url = "github:SWFL-Electronics/hanix-registry/45b7f1f";
+    hanix.url = "github:SWFL-Electronics/hanix/1e549aea9f89e34890eade0d09b82743707542a2";
+    registry.url = "github:SWFL-Electronics/hanix-registry/161c85913f417a77c604c13134347b69b1374e81";
     registry.inputs.nixpkgs.follows = "nixpkgs";
     registry.inputs.hanix.follows = "hanix";
     sops-nix.url = "github:Mic92/sops-nix/932e54d6ce2b7ed635f4d634562b69904553e78f";
@@ -132,6 +132,7 @@
       ) enabledApps;
       pinnedSlave = nixpkgs.lib.nixosSystem {
         inherit system;
+        specialArgs = { inherit hanix; };
         modules = [
           hanix.nixosModules.default
           registry.nixosModules.default
@@ -176,6 +177,11 @@
           test "${configurations.sample-slave.config.services.hanix.fleet.role}" = slave
           test "${if builtins.elem "workload" configurations.sample-slave.config.services.hanix.fleet.groups then "yes" else "no"}" = yes
           test "${if builtins.any (app: (appSettings "sample-slave" app).enabled) appNames then "yes" else "no"}" = yes
+          test "${configurations.sample-master.config.fileSystems."/".fsType}" = zfs
+          test "${configurations.sample-slave.config.fileSystems."/".fsType}" = zfs
+          test "${if configurations.sample-master.config.services.hanix.agent.enable then "yes" else "no"}" = yes
+          test "${if configurations.sample-slave.config.services.caddy.enable then "yes" else "no"}" = yes
+          test "${toString configurations.sample-master.config.systemd.services.hanix-controller.serviceConfig.Restart}" = on-failure
           test "${builtins.head pinnedSlave.config.services.hanix.hanixapp.${sampleAppName}.placement.nodes}" = sample-slave
           touch $out
         '';
