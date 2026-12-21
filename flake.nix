@@ -3,8 +3,8 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.11";
-    hanix.url = "github:SWFL-Electronics/hanix/d1981efac3f23185267aafd459442437de93915a";
-    registry.url = "github:SWFL-Electronics/hanix-registry/7b3cb5b";
+    hanix.url = "github:SWFL-Electronics/hanix/c9418e04f5f93da4c89f7b7ddb04f0ffa9889a37";
+    registry.url = "github:SWFL-Electronics/hanix-registry/a951898";
     registry.inputs.nixpkgs.follows = "nixpkgs";
     registry.inputs.hanix.follows = "hanix";
     sops-nix.url = "github:Mic92/sops-nix/932e54d6ce2b7ed635f4d634562b69904553e78f";
