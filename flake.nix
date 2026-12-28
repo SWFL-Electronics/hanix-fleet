@@ -3,7 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.11";
-    hanix.url = "github:SWFL-Electronics/hanix/8a8706bcdd0e5cf733a83a6a705794124867dfa8";
+    hanix.url = "github:SWFL-Electronics/hanix/42a43dc46b6feaa3dabd2faa0cddc0ec86f4ff5e";
     registry.url = "github:SWFL-Electronics/hanix-registry/98ea3c27dc240154c7a50b41915ab162cf49a16b";
     registry.inputs.nixpkgs.follows = "nixpkgs";
     registry.inputs.hanix.follows = "hanix";
@@ -77,6 +77,10 @@
         value = nodeConfiguration name;
       }) nodeNames);
       revision = self.sourceInfo.rev or self.rev or "dirty";
+      nodeHostnames = map (name: (nodeConfig name).networking.hostName) nodeNames;
+      nodeAddresses = map
+        (name: (nodeConfig name).services.hanix.fleet.address)
+        nodeNames;
       appNames = builtins.attrNames registry.hanixApps;
       nodeConfig = name: configurations.${name}.config;
       appSettings = node: app: (nodeConfig node).services.hanix.hanixapp.${app};
@@ -153,6 +157,13 @@
     assert invalidGroups == [ ];
     assert builtins.all validName nodeNames;
     assert builtins.all validName groupNames;
+    assert builtins.all
+      (name: (nodeConfig name).networking.hostName == name)
+      nodeNames;
+    assert builtins.length nodeHostnames
+      == builtins.length (nixpkgs.lib.unique nodeHostnames);
+    assert builtins.length nodeAddresses
+      == builtins.length (nixpkgs.lib.unique nodeAddresses);
     assert consistentApps;
     {
       nixosConfigurations = configurations;
@@ -163,6 +174,14 @@
       };
       packages.${system}.hanix = hanix.packages.${system}.default;
       checks.${system} = {
+        nodeIdentity = nixpkgs.legacyPackages.${system}.runCommand
+          "hanix-fleet-node-identity" { } ''
+          test "${toString (builtins.length nodeHostnames)}" = \
+            "${toString (builtins.length (nixpkgs.lib.unique nodeHostnames))}"
+          test "${toString (builtins.length nodeAddresses)}" = \
+            "${toString (builtins.length (nixpkgs.lib.unique nodeAddresses))}"
+          touch $out
+        '';
         templateLayout = nixpkgs.legacyPackages.${system}.runCommand "hanix-fleet-template-layout" { } ''
           test -f ${./groups/common/configuration.nix}
           test -f ${./groups/masters/configuration.nix}
